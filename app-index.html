@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Свободный счёт — трекер отказа от курения</title>
+<style>
+:root{
+  --bg:#f4f7f5;
+  --surface:#ffffff;
+  --text:#1d2b24;
+  --muted:#5d6f65;
+  --accent:#2f8f6b;
+  --accent-soft:#e4f2ea;
+  --accent-strong:#1f6b4e;
+  --warn:#c2542b;
+  --radius:16px;
+  --s1:8px; --s2:14px; --s3:20px; --s4:28px; --s5:40px;
+  --content:520px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  line-height:1.5;
+  -webkit-text-size-adjust:100%;
+}
+.app{
+  max-width:var(--content);
+  margin:0 auto;
+  padding:0 var(--s3) 96px;
+}
+header.app-head{
+  padding:var(--s4) 0 var(--s2);
+}
+h1{
+  font-size:clamp(1.5rem,5vw,1.9rem);
+  line-height:1.15;
+  margin:0;
+  letter-spacing:-0.02em;
+}
+.subtitle{
+  margin:6px 0 0;
+  color:var(--muted);
+  font-size:.95rem;
+}
+main{margin-top:var(--s3)}
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.card{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:var(--s3);
+  margin-bottom:var(--s3);
+  box-shadow:0 1px 3px rgba(29,43,36,.07);
+}
+.card h2{
+  font-size:1.02rem;
+  margin:0 0 var(--s2);
+  letter-spacing:-.01em;
+}
+
+/* Главный таймер */
+.hero-timer{
+  background:linear-gradient(160deg,var(--accent) 0%,var(--accent-strong) 100%);
+  color:#fff;
+  border-radius:var(--radius);
+  padding:var(--s4) var(--s3);
+  margin-bottom:var(--s3);
+}
+.hero-timer .label{
+  font-size:.85rem;
+  opacity:.85;
+  margin:0 0 var(--s1);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.timer-row{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.timer-big{
+  font-size:clamp(3rem,14vw,4.4rem);
+  font-weight:700;
+  line-height:1;
+  letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+}
+.timer-units{
+  font-size:1.05rem;
+  opacity:.9;
+  font-variant-numeric:tabular-nums;
+}
+.since{
+  margin:var(--s2) 0 0;
+  font-size:.9rem;
+  opacity:.85;
+}
+
+/* Статистика */
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:var(--s2);
+  margin-bottom:var(--s3);
+}
+.stat{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:var(--s2) var(--s2) var(--s2);
+  box-shadow:0 1px 3px rgba(29,43,36,.07);
+  text-align:center;
+}
+.stat b{
+  display:block;
+  font-size:clamp(1.15rem,4.5vw,1.5rem);
+  font-variant-numeric:tabular-nums;
+  color:var(--accent-strong);
+  line-height:1.2;
+}
+.stat span{
+  display:block;
+  font-size:.78rem;
+  color:var(--muted);
+  margin-top:4px;
+  line-height:1.3;
+}
+
+/* Вехи */
+.milestone-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:var(--s2);
+}
+.milestone-name{font-weight:600}
+.milestone-note{color:var(--muted);font-size:.92rem;margin:4px 0 var(--s2)}
+.bar{
+  height:10px;
+  background:var(--accent-soft);
+  border-radius:99px;
+  overflow:hidden;
+}
+.bar>i{
+  display:block;
+  height:100%;
+  background:var(--accent);
+  border-radius:99px;
+  transition:width .6s ease;
+}
+.pct{
+  font-size:.85rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+details.milestones{margin-top:var(--s2)}
+details.milestones summary{
+  cursor:pointer;
+  color:var(--accent-strong);
+  font-weight:600;
+  font-size:.92rem;
+  padding:6px 0;
+}
+ul.mlist{list-style:none;margin:var(--s2) 0 0;padding:0}
+ul.mlist li{
+  display:flex;
+  gap:10px;
+  padding:9px 0;
+  border-top:1px solid #edf1ee;
+  font-size:.92rem;
+}
+ul.mlist .mk{flex:none;width:22px;text-align:center}
+ul.mlist li.done .mk{color:var(--accent)}
+ul.mlist li:not(.done){color:var(--muted)}
+ul.mlist b{font-weight:600;color:inherit}
+
+/* Кнопки */
+button, .btn{
+  font:inherit;
+  border:0;
+  cursor:pointer;
+  border-radius:12px;
+  padding:12px 18px;
+  background:var(--accent);
+  color:#fff;
+  font-weight:600;
+  transition:transform .06s ease, background .15s ease;
+}
+button:active{transform:scale(.97)}
+button.secondary{background:var(--accent-soft);color:var(--accent-strong)}
+button.danger{background:#fbeae3;color:var(--warn)}
+button.ghost{
+  background:transparent;
+  color:var(--accent-strong);
+  border:1.5px solid var(--accent-soft);
+}
+:focus-visible{outline:3px solid #9fd4bc;outline-offset:2px}
+
+/* SOS */
+.sos-intro{color:var(--muted);margin:0 0 var(--s3)}
+.sos-btn{
+  width:100%;
+  padding:22px;
+  font-size:1.15rem;
+  border-radius:var(--radius);
+}
+.breath-panel{display:none}
+.breath-panel.on{display:block}
+.breath-stage{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:var(--s3);
+  padding:var(--s3) 0;
+}
+.circle-wrap{
+  width:180px;height:180px;
+  display:flex;align-items:center;justify-content:center;
+}
+.circle{
+  width:110px;height:110px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7fc7a8,var(--accent));
+  box-shadow:0 8px 24px rgba(47,143,107,.35);
+  transition:transform 4s cubic-bezier(.4,0,.5,1);
+}
+.breath-phase{
+  font-size:1.3rem;font-weight:700;letter-spacing:-.01em;
+}
+.breath-count{
+  color:var(--muted);font-size:.95rem;font-variant-numeric:tabular-nums;
+}
+.tips{padding-left:0;list-style:none;margin:0}
+.tips li{
+  padding:10px 0 10px 34px;
+  border-top:1px solid #edf1ee;
+  font-size:.95rem;
+  position:relative;
+}
+.tips li:first-child{border-top:0}
+.tips li::before{
+  content:"✓";
+  position:absolute;left:2px;
+  color:var(--accent);
+  font-weight:700;
+}
+.rating{display:none;margin-top:var(--s2)}
+.rating.on{display:block}
+.rating-row{display:flex;gap:8px;margin-top:var(--s1)}
+.rating-row button{
+  flex:1;
+  background:var(--accent-soft);
+  color:var(--accent-strong);
+  padding:10px 0;
+}
+
+/* Формы */
+label.f{
+  display:block;
+  margin-bottom:var(--s2);
+  font-size:.92rem;
+  color:var(--muted);
+}
+label.f span{display:block;margin-bottom:5px;color:var(--text);font-weight:600;font-size:.88rem}
+input,select,textarea{
+  font:inherit;
+  width:100%;
+  padding:11px 12px;
+  border:1.5px solid #d8e2dc;
+  border-radius:10px;
+  background:#fff;
+  color:var(--text);
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+
+/* Журнал */
+.intensity{display:flex;gap:8px}
+.intensity label{
+  flex:1;
+  text-align:center;
+  padding:9px 0;
+  border:1.5px solid #d8e2dc;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:600;
+  color:var(--muted);
+}
+.intensity input{position:absolute;opacity:0;pointer-events:none}
+.intensity input:checked+span{display:block}
+.intensity label.sel{
+  background:var(--accent-soft);
+  border-color:var(--accent);
+  color:var(--accent-strong);
+}
+.log-list{list-style:none;margin:0;padding:0}
+.log-list li{
+  padding:12px 0;
+  border-top:1px solid #edf1ee;
+}
+.log-list li:first-child{border-top:0}
+.log-top{display:flex;justify-content:space-between;gap:var(--s2);align-items:baseline}
+.log-date{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.log-badge{
+  display:inline-block;
+  padding:2px 9px;
+  border-radius:99px;
+  background:var(--accent-soft);
+  color:var(--accent-strong);
+  font-size:.78rem;
+  font-weight:600;
+}
+.log-badge.int5{background:#fbeae3;color:var(--warn)}
+.log-note{margin:5px 0 0;font-size:.92rem}
+.log-del{
+  background:none;color:var(--muted);font-size:.8rem;padding:4px 6px;text-decoration:underline;
+}
+.empty{color:var(--muted);font-size:.92rem;margin:0}
+
+/* Навигация */
+nav.app-nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  background:var(--surface);
+  border-top:1px solid #e2e9e5;
+  display:flex;
+  justify-content:center;
+  padding:6px max(10px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
+  z-index:5;
+}
+nav.app-nav .inner{
+  display:flex;gap:4px;width:100%;max-width:var(--content);
+}
+nav.app-nav button{
+  flex:1;
+  background:none;
+  color:var(--muted);
+  border-radius:10px;
+  padding:8px 2px;
+  font-size:.78rem;
+  font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+nav.app-nav button .ic{font-size:1.15rem;line-height:1}
+nav.app-nav button.active{color:var(--accent-strong);background:var(--accent-soft)}
+
+footer.app-foot{
+  margin-top:var(--s5);
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.55;
+  padding-bottom:var(--s2);
+}
+
+@media (max-width:420px){
+  .stats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{padding:12px 6px}
+  .form-row{grid-template-columns:1fr}
+}
+@media print{
+  nav.app-nav,.sos-btn,button{display:none}
+  body{background:#fff}
+  .card,.hero-timer{box-shadow:none;border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-head">
+    <h1>Свободный счёт</h1>
+    <p class="subtitle">Личный трекер отказа от курения. Данные хранятся только на вашем устройстве.</p>
+  </header>
+
+  <main>
+    <!-- ==================== ГЛАВНАЯ ==================== -->
+    <section id="view-home" class="view active" aria-label="Главная">
+      <div id="setup-card" class="card" hidden>
+        <h2>С чего начнём</h2>
+        <p class="subtitle" style="margin:0 0 var(--s3)">Установите точку отсчёта и данные о своей привычке — этого достаточно, чтобы считать прогресс.</p>
+        <form id="setup-form" autocomplete="off">
+          <label class="f"><span>Дата и время отказа</span>
+            <input type="datetime-local" id="s-quit" required>
+          </label>
+          <div class="form-row">
+            <label class="f"><span>Сигарет в день</span>
+              <input type="number" id="s-cigs" min="1" max="60" value="10">
+            </label>
+            <label class="f"><span>Сигарет в пачке</span>
+              <input type="number" id="s-pack" min="10" max="40" value="20">
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="f"><span>Цена пачки</span>
+              <input type="number" id="s-price" min="1" value="1500">
+            </label>
+            <label class="f"><span>Валюта</span>
+              <input type="text" id="s-cur" value="CFA" maxlength="8">
+            </label>
+          </div>
+          <button type="submit">Начать отсчёт</button>
+        </form>
+      </div>
+
+      <div id="dash" hidden>
+        <div class="hero-timer">
+          <p class="label">Без сигарет</p>
+          <div class="timer-row">
+            <span class="timer-big" id="t-days">0</span><span class="timer-units">дн.</span>
+            <span class="timer-big" id="t-h">00</span><span class="timer-units">ч</span>
+            <span class="timer-big" id="t-m">00</span><span class="timer-units">мин</span>
+            <span class="timer-big" id="t-s">00</span><span class="timer-units">с</span>
+          </div>
+          <p class="since" id="since-line"></p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="st-cigs">0</b><span>сигарет<br>не выкурено</span></div>
+          <div class="stat"><b id="st-money">0</b><span id="st-money-l">сэкономлено</span></div>
+          <div class="stat"><b id="st-life">0</b><span>времени сбережено<br>≈11 мин за сигарету</span></div>
+        </div>
+
+        <div class="card">
+          <div class="milestone-head">
+            <h2 style="margin:0">Ближайшая веха</h2>
+            <span class="pct" id="m-pct">0%</span>
+          </div>
+          <p class="milestone-note"><span class="milestone-name" id="m-name"></span> — <span id="m-desc"></span></p>
+          <div class="bar"><i id="m-bar" style="width:0%"></i></div>
+          <details class="milestones">
+            <summary>Все вехи восстановления</summary>
+            <ul class="mlist" id="m-list"></ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SOS ==================== -->
+    <section id="view-sos" class="view" aria-label="Экстренная помощь при тяге">
+      <div id="sos-idle">
+        <p class="sos-intro">Тяга — это волна: она нарастает и спадает примерно за 3–5 минут. Задача сейчас — просто пережить эту волну, не куря.</p>
+        <button class="sos-btn" id="sos-start">Хочу курить — помоги</button>
+        <div class="card" style="margin-top:var(--s3)">
+          <h2>Что ещё помогает прямо сейчас</h2>
+          <ul class="tips">
+            <li>Выпейте стакан воды медленно, маленькими глотками.</li>
+            <li>Сделайте 20 приседаний или быстро пройдитесь 2 минуты.</li>
+            <li>Умойтесь прохладной водой или подержите лёд в руке.</li>
+            <li>Пожуйте жвачку, морковь или яблоко — займите рот и руки.</li>
+            <li>Отвлекитесь: сообщение другу, короткое видео, звонок.</li>
+            <li>Уберите из зоны доступа сигареты, зажигалки и пепельницы.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="breath-panel" class="breath-panel card" style="margin-bottom:var(--s3)">
+        <h2 style="text-align:center">Дыхание 4–7–8</h2>
+        <div class="breath-stage">
+          <div class="circle-wrap"><div class="circle" id="b-circle"></div></div>
+          <div class="breath-phase" id="b-phase">Вдох</div>
+          <div class="breath-count"><span id="b-count">4</span> с · цикл <span id="b-cycles">1</span></div>
+        </div>
+        <button class="secondary" id="b-stop" style="width:100%">Готово, отпустило</button>
+        <div class="rating" id="rating">
+          <p style="margin:var(--s3) 0 0;font-weight:600">Насколько сильно тянет сейчас?</p>
+          <div class="rating-row" id="rating-row">
+            <button data-i="1">1</button><button data-i="2">2</button><button data-i="3">3</button><button data-i="4">4</button><button data-i="5">5</button>
+          </div>
+          <p class="empty" style="margin-top:8px">1 — почти не тянет, 5 — очень сильно. Оценка попадёт в журнал.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ЖУРНАЛ ==================== -->
+    <section id="view-journal" class="view" aria-label="Журнал">
+      <div class="card">
+        <h2>Записать приступ тяги</h2>
+        <form id="crave-form" autocomplete="off">
+          <label class="f"><span>Насколько сильно тянет (1–5)</span>
+            <div class="intensity" id="intensity">
+              <label><input type="radio" name="int" value="1"><span class="rb">1</span></label>
+              <label><input type="radio" name="int" value="2"><span class="rb">2</span></label>
+              <label><input type="radio" name="int" value="3" checked><span class="rb">3</span></label>
+              <label><input type="radio" name="int" value="4"><span class="rb">4</span></label>
+              <label><input type="radio" name="int" value="5"><span class="rb">5</span></label>
+            </div>
+          </label>
+          <label class="f"><span>Триггер</span>
+            <select id="c-trigger">
+              <option>Стресс</option>
+              <option>Кофе / чай</option>
+              <option>Еда, после еды</option>
+              <option>Компания, курящие рядом</option>
+              <option>Скука, привычка</option>
+              <option>Утром, после сна</option>
+              <option>Алкоголь</option>
+              <option>Другое</option>
+            </select>
+          </label>
+          <label class="f"><span>Заметка (необязательно)</span>
+            <input type="text" id="c-note" maxlength="200" placeholder="Например: пережил волну дыханием">
+          </label>
+          <button type="submit">Сохранить запись</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>История</h2>
+        <p class="empty" id="log-empty">Записей пока нет. Каждая пережитая волна — уже победа.</p>
+        <ul class="log-list" id="log-list"></ul>
+      </div>
+    </section>
+
+    <!-- ==================== НАСТРОЙКИ ==================== -->
+    <section id="view-settings" class="view" aria-label="Настройки">
+      <div class="card">
+        <h2>Мои данные</h2>
+        <form id="set-form" autocomplete="off">
+          <label class="f"><span>Дата и время отказа</span>
+            <input type="datetime-local" id="st-quit">
+          </label>
+          <div class="form-row">
+            <label class="f"><span>Сигарет в день</span>
+              <input type="number" id="st-cigs" min="1" max="60">
+            </label>
+            <label class="f"><span>Сигарет в пачке</span>
+              <input type="number" id="st-pack" min="10" max="40">
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="f"><span>Цена пачки</span>
+              <input type="number" id="st-price" min="1">
+            </label>
+            <label class="f"><span>Валюта</span>
+              <input type="text" id="st-cur" maxlength="8">
+            </label>
+          </div>
+          <button type="submit">Сохранить</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Данные</h2>
+        <p class="empty" style="margin-bottom:var(--s2)">Всё хранится локально в браузере устройства: никуда не отправляется и не требует интернета.</p>
+        <button class="danger" id="reset-btn">Сбросить все данные</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-foot">
+    Это приложение — поддержка и мотивация, а не медицинская рекомендация. Если зависимость кажется сильной и самостоятельные методы не помогают, обсудите с врачом подтверждённые методы, например никотинозаместительную терапию.
+  </footer>
+
+  <nav class="app-nav" aria-label="Разделы">
+    <div class="inner">
+      <button class="active" data-view="home"><span class="ic">🏠</span>Главная</button>
+      <button data-view="sos"><span class="ic">🌊</span>Спокойно</button>
+      <button data-view="journal"><span class="ic">📓</span>Журнал</button>
+      <button data-view="settings"><span class="ic">⚙️</span>Настройки</button>
+    </div>
+  </nav>
+</div>
+
+<script>
+"use strict";
+/* ---------- Состояние ---------- */
+var DEFAULTS = {quitAt:null, cigsPerDay:10, perPack:20, pricePerPack:1500, currency:"CFA"};
+var S = Object.assign({}, DEFAULTS);
+var logs = [];
+
+function loadState(){
+  try{
+    var s = localStorage.getItem("sf.settings");
+    if(s){ Object.assign(S, JSON.parse(s)); }
+    var l = localStorage.getItem("sf.logs");
+    logs = l ? JSON.parse(l) : [];
+  }catch(e){}
+}
+function saveState(){
+  try{ localStorage.setItem("sf.settings", JSON.stringify(S)); }catch(e){}
+}
+function saveLogs(){
+  try{ localStorage.setItem("sf.logs", JSON.stringify(logs)); }catch(e){}
+}
+
+/* ---------- Вехи (общепринятая хронология восстановления) ---------- */
+var MIN = 60000, HOUR = 3600000, DAY = 86400000;
+var MILES = [
+  {ms:20*MIN,      t:"20 минут", d:"пульс и давление приходят в норму"},
+  {ms:12*HOUR,     t:"12 часов", d:"оксид углерода в крови опускается до нормы"},
+  {ms:1*DAY,       t:"1 день",   d:"риск сердечного приступа начинает снижаться"},
+  {ms:2*DAY,       t:"2 дня",    d:"возвращаются вкус и обоняние"},
+  {ms:3*DAY,       t:"3 дня",    d:"никотин покинул организм; возможен пик тяги"},
+  {ms:14*DAY,      t:"2 недели", d:"улучшаются кровообращение и выносливость"},
+  {ms:30*DAY,      t:"1 месяц",  d:"лёгкие начинают восстанавливаться"},
+  {ms:90*DAY,      t:"3 месяца", d:"заметно лучше кровообращение и объём лёгких"},
+  {ms:180*DAY,     t:"6 месяцев",d:"меньше кашля и одышки"},
+  {ms:365*DAY,     t:"1 год",    d:"риск ишемической болезни сердца вдвое ниже, чем у курильщика"},
+  {ms:1825*DAY,    t:"5 лет",    d:"риск инсульта может сравняться с уровнем некурящего"},
+  {ms:7300*DAY,    t:"10 лет",   d:"риск рака лёгких примерно вдвое ниже, чем у курильщика"}
+];
+
+/* ---------- Навигация ---------- */
+var navBtns = document.querySelectorAll("nav.app-nav button");
+navBtns.forEach(function(btn){
+  btn.addEventListener("click", function(){
+    navBtns.forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+    document.getElementById("view-"+btn.dataset.view).classList.add("active");
+    window.scrollTo({top:0});
+  });
+});
+
+/* ---------- Формы: установка даты ---------- */
+function toLocalInput(d){
+  var p = function(n){ return (n<10?"0":"")+n; };
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+}
+function readForm(prefix){
+  var q = document.getElementById(prefix+"-quit").value;
+  if(!q) return null;
+  var dt = new Date(q);
+  if(isNaN(dt.getTime())) return null;
+  return {
+    quitAt: dt.getTime(),
+    cigsPerDay: clampNum(document.getElementById(prefix+"-cigs").value, 1, 60, 10),
+    perPack: clampNum(document.getElementById(prefix+"-pack").value, 5, 50, 20),
+    pricePerPack: clampNum(document.getElementById(prefix+"-price").value, 1, 1e9, 1500),
+    currency: (document.getElementById(prefix+"-cur").value.trim() || "CFA").slice(0,8)
+  };
+}
+function clampNum(v, min, max, dflt){
+  var n = parseInt(v, 10);
+  if(isNaN(n)) return dflt;
+  return Math.min(max, Math.max(min, n));
+}
+function fillForm(prefix){
+  document.getElementById(prefix+"-quit").value = S.quitAt ? toLocalInput(new Date(S.quitAt)) : "";
+  document.getElementById(prefix+"-cigs").value = S.cigsPerDay;
+  document.getElementById(prefix+"-pack").value = S.perPack;
+  document.getElementById(prefix+"-price").value = S.pricePerPack;
+  document.getElementById(prefix+"-cur").value = S.currency;
+}
+
+document.getElementById("setup-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var data = readForm("s");
+  if(!data){ alert("Укажите дату и время отказа."); return; }
+  S = Object.assign(S, data);
+  saveState(); renderAll();
+});
+document.getElementById("set-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var data = readForm("st");
+  if(data){
+    S = Object.assign(S, data);
+    saveState(); renderAll();
+  }
+});
+document.getElementById("reset-btn").addEventListener("click", function(){
+  if(!confirm("Удалить все данные приложения? Это нельзя отменить.")) return;
+  if(!confirm("Точно сбросить? Отсчёт и журнал будут удалены навсегда.")) return;
+  try{
+    localStorage.removeItem("sf.settings");
+    localStorage.removeItem("sf.logs");
+  }catch(e){}
+  S = Object.assign({}, DEFAULTS);
+  logs = [];
+  renderAll();
+  document.querySelectorAll("nav.app-nav button")[0].click();
+});
+
+/* ---------- Рендер главной ---------- */
+function fmtNum(n){ return Math.round(n).toLocaleString("ru-RU"); }
+function plural(n, one, few, many){
+  var m10 = n%10, m100 = n%100;
+  if(m10===1 && m100!==11) return one;
+  if(m10>=2 && m10<=4 && (m100<12||m100>14)) return few;
+  return many;
+}
+
+var lastShown = {d:null,h:null,m:null,s:null};
+function tick(){
+  if(!S.quitAt) return;
+  var el = Date.now() - S.quitAt;
+  if(el < 0) el = 0;
+  var d = Math.floor(el/DAY);
+  var h = Math.floor(el%DAY/HOUR);
+  var m = Math.floor(el%HOUR/MIN);
+  var s = Math.floor(el%MIN/1000);
+  var set = function(id,v){
+    v = (v<10?"0":"")+v;
+    var e = document.getElementById(id);
+    if(e.textContent!==v) e.textContent=v;
+  };
+  document.getElementById("t-days").textContent = d.toLocaleString("ru-RU");
+  set("t-h",h); set("t-m",m); set("t-s",s);
+
+  var cigs = el/DAY*S.cigsPerDay;
+  document.getElementById("st-cigs").textContent = fmtNum(Math.floor(cigs));
+  var money = cigs/S.perPack*S.pricePerPack;
+  document.getElementById("st-money").textContent = fmtNum(money);
+  document.getElementById("st-money-l").innerHTML = "сэкономлено,<br>"+S.currency;
+  var lifeMin = cigs*11;
+  var lifeEl = document.getElementById("st-life");
+  if(lifeMin >= 1440) lifeEl.textContent = (lifeMin/1440).toFixed(1).replace(".",",")+" дн";
+  else lifeEl.textContent = fmtNum(lifeMin)+" мин";
+
+  renderMilestone(el);
+}
+
+function renderMilestone(el){
+  var next = null;
+  for(var i=0;i<MILES.length;i++){
+    if(MILES[i].ms > el){ next = MILES[i]; break; }
+  }
+  var listEl = document.getElementById("m-list");
+  if(!next){
+    document.getElementById("m-name").textContent = "10 лет";
+    document.getElementById("m-desc").textContent = MILES[MILES.length-1].d;
+    document.getElementById("m-bar").style.width = "100%";
+    document.getElementById("m-pct").textContent = "100%";
+  }else{
+    document.getElementById("m-name").textContent = next.t;
+    document.getElementById("m-desc").textContent = next.d;
+    var prev = i>0 ? MILES[i-1].ms : 0;
+    var pct = Math.min(100, Math.max(0, (el-prev)/(next.ms-prev)*100));
+    document.getElementById("m-bar").style.width = pct.toFixed(1)+"%";
+    document.getElementById("m-pct").textContent = (pct<10?pct.toFixed(1):Math.round(pct))+"%";
+  }
+  var html = "";
+  for(var j=0;j<MILES.length;j++){
+    var done = el >= MILES[j].ms;
+    html += '<li class="'+(done?"done":"")+'"><span class="mk">'+(done?"✓":"○")+'</span><span><b>'+MILES[j].t+'</b> — '+MILES[j].d+'</span></li>';
+  }
+  listEl.innerHTML = html;
+}
+
+function renderAll(){
+  loadState();
+  var has = !!S.quitAt;
+  document.getElementById("setup-card").hidden = has;
+  document.getElementById("dash").hidden = !has;
+  fillForm("s"); fillForm("st");
+  if(has){
+    var dt = new Date(S.quitAt);
+    document.getElementById("since-line").textContent =
+      "Отсчёт с "+dt.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})+", "+dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+    tick();
+  }
+  renderLog();
+}
+
+/* ---------- Дыхание 4-7-8 ---------- */
+var PH = [["Вдох",4],["Пауза",7],["Выдох",8]];
+var bInt = null, bPhase = 0, bPhaseStart = 0, bCycles = 1;
+var circle = document.getElementById("b-circle");
+
+document.getElementById("sos-start").addEventListener("click", function(){
+  document.getElementById("sos-idle").style.display = "none";
+  document.getElementById("breath-panel").classList.add("on");
+  document.getElementById("rating").classList.remove("on");
+  bPhase = 0; bCycles = 1; bPhaseStart = Date.now();
+  document.getElementById("b-cycles").textContent = "1";
+  applyPhase();
+  bInt = setInterval(stepBreath, 100);
+});
+function applyPhase(){
+  var name = PH[bPhase][0], dur = PH[bPhase][1];
+  document.getElementById("b-phase").textContent = name;
+  circle.style.transitionDuration = dur+"s";
+  if(bPhase===0){ circle.style.transform = "scale(1.45)"; }
+  else if(bPhase===2){ circle.style.transform = "scale(1)"; }
+  else { circle.style.transform = "scale(1.45)"; }
+}
+function stepBreath(){
+  var now = Date.now();
+  var dur = PH[bPhase][1]*1000;
+  var left = dur - (now - bPhaseStart);
+  document.getElementById("b-count").textContent = Math.max(1, Math.ceil(left/1000));
+  if(left <= 0){
+    bPhase++;
+    if(bPhase >= PH.length){ bPhase = 0; bCycles++; document.getElementById("b-cycles").textContent = bCycles; }
+    bPhaseStart = now;
+    applyPhase();
+  }
+}
+document.getElementById("b-stop").addEventListener("click", function(){
+  if(bInt){ clearInterval(bInt); bInt = null; }
+  document.getElementById("rating").classList.add("on");
+});
+document.getElementById("rating-row").addEventListener("click", function(ev){
+  var btn = ev.target.closest("button");
+  if(!btn) return;
+  addLog({t:Date.now(), intensity:+btn.dataset.i, trigger:"Дыхание 4–7–8", note:"Приступ пережит дыхательной практикой", src:"sos"});
+  document.getElementById("rating").classList.remove("on");
+  document.getElementById("breath-panel").classList.remove("on");
+  document.getElementById("sos-idle").style.display = "";
+  document.querySelectorAll("nav.app-nav button")[2].click();
+});
+
+/* ---------- Журнал ---------- */
+var intWrap = document.getElementById("intensity");
+intWrap.addEventListener("change", function(){
+  intWrap.querySelectorAll("label").forEach(function(l){
+    l.classList.toggle("sel", l.querySelector("input").checked);
+  });
+});
+intWrap.querySelector('input[value="3"]').checked = true;
+intWrap.querySelectorAll("label")[2].classList.add("sel");
+
+document.getElementById("crave-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var i = intWrap.querySelector("input:checked").value;
+  addLog({t:Date.now(), intensity:+i, trigger:document.getElementById("c-trigger").value,
+          note:document.getElementById("c-note").value.trim(), src:"manual"});
+  document.getElementById("c-note").value = "";
+});
+
+function addLog(entry){
+  logs.unshift(entry);
+  saveLogs();
+  renderLog();
+}
+function renderLog(){
+  var list = document.getElementById("log-list");
+  document.getElementById("log-empty").hidden = logs.length > 0;
+  var html = "";
+  logs.forEach(function(e, idx){
+    var dt = new Date(e.t);
+    var cls = e.intensity>=4 ? "int5" : "";
+    html += '<li>'+
+      '<div class="log-top"><span class="log-badge '+cls+'">Тяга '+e.intensity+'/5 · '+e.trigger+'</span>'+
+      '<span class="log-date">'+dt.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})+' '+dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</span></div>'+
+      (e.note ? '<p class="log-note"></p>' : '')+
+      '<button class="log-del" data-idx="'+idx+'">удалить</button>'+
+    '</li>';
+  });
+  list.innerHTML = html;
+  list.querySelectorAll(".log-note").forEach(function(p, i2){
+    var src = logs[i2];
+    p.textContent = src.note;
+  });
+  list.querySelectorAll(".log-del").forEach(function(b){
+    b.addEventListener("click", function(){
+      var idx = +b.dataset.idx;
+      logs.splice(idx, 1);
+      saveLogs(); renderLog();
+    });
+  });
+}
+
+/* ---------- Старт ---------- */
+loadState();
+renderAll();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
