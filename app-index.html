@@ -14,9 +14,50 @@
   --accent-soft:#e4f2ea;
   --accent-strong:#1f6b4e;
   --warn:#c2542b;
+  --warn-soft:#fbeae3;
+  --border:#e2e9e5;
   --radius:16px;
   --s1:8px; --s2:14px; --s3:20px; --s4:28px; --s5:40px;
   --content:520px;
+}
+/* Тёмная тема: по системным настройкам или вручную кнопкой */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1714;
+    --surface:#18231e;
+    --text:#e6efe9;
+    --muted:#8fa398;
+    --accent:#3cae85;
+    --accent-soft:#1d3329;
+    --accent-strong:#6ccfa4;
+    --warn:#e28053;
+    --warn-soft:#3a241a;
+    --border:#263530;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1714;
+  --surface:#18231e;
+  --text:#e6efe9;
+  --muted:#8fa398;
+  --accent:#3cae85;
+  --accent-soft:#1d3329;
+  --accent-strong:#6ccfa4;
+  --warn:#e28053;
+  --warn-soft:#3a241a;
+  --border:#263530;
+}
+:root[data-theme="light"]{
+  --bg:#f4f7f5;
+  --surface:#ffffff;
+  --text:#1d2b24;
+  --muted:#5d6f65;
+  --accent:#2f8f6b;
+  --accent-soft:#e4f2ea;
+  --accent-strong:#1f6b4e;
+  --warn:#c2542b;
+  --warn-soft:#fbeae3;
+  --border:#e2e9e5;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -45,6 +86,22 @@ h1{
   margin:6px 0 0;
   color:var(--muted);
   font-size:.95rem;
+}
+.head-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+}
+.theme-btn{
+  flex:none;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  padding:0;
+  background:var(--accent-soft);
+  color:var(--accent-strong);
+  font-size:1.25rem;
 }
 main{margin-top:var(--s3)}
 .view{display:none}
@@ -172,7 +229,7 @@ ul.mlist li{
   display:flex;
   gap:10px;
   padding:9px 0;
-  border-top:1px solid #edf1ee;
+  border-top:1px solid var(--border);
   font-size:.92rem;
 }
 ul.mlist .mk{flex:none;width:22px;text-align:center}
@@ -194,7 +251,7 @@ button, .btn{
 }
 button:active{transform:scale(.97)}
 button.secondary{background:var(--accent-soft);color:var(--accent-strong)}
-button.danger{background:#fbeae3;color:var(--warn)}
+button.danger{background:var(--warn-soft);color:var(--warn)}
 button.ghost{
   background:transparent;
   color:var(--accent-strong);
@@ -239,7 +296,7 @@ button.ghost{
 .tips{padding-left:0;list-style:none;margin:0}
 .tips li{
   padding:10px 0 10px 34px;
-  border-top:1px solid #edf1ee;
+  border-top:1px solid var(--border);
   font-size:.95rem;
   position:relative;
 }
@@ -272,9 +329,9 @@ input,select,textarea{
   font:inherit;
   width:100%;
   padding:11px 12px;
-  border:1.5px solid #d8e2dc;
+  border:1.5px solid var(--border);
   border-radius:10px;
-  background:#fff;
+  background:var(--surface);
   color:var(--text);
 }
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
@@ -286,7 +343,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
   flex:1;
   text-align:center;
   padding:9px 0;
-  border:1.5px solid #d8e2dc;
+  border:1.5px solid var(--border);
   border-radius:10px;
   cursor:pointer;
   font-weight:600;
@@ -302,7 +359,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .log-list{list-style:none;margin:0;padding:0}
 .log-list li{
   padding:12px 0;
-  border-top:1px solid #edf1ee;
+  border-top:1px solid var(--border);
 }
 .log-list li:first-child{border-top:0}
 .log-top{display:flex;justify-content:space-between;gap:var(--s2);align-items:baseline}
@@ -328,7 +385,7 @@ nav.app-nav{
   position:fixed;
   bottom:0;left:0;right:0;
   background:var(--surface);
-  border-top:1px solid #e2e9e5;
+  border-top:1px solid var(--border);
   display:flex;
   justify-content:center;
   padding:6px max(10px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
@@ -369,13 +426,22 @@ footer.app-foot{
   .card,.hero-timer{box-shadow:none;border:1px solid #ddd}
 }
 </style>
+<script>
+/* Применяем сохранённую тему до отрисовки, чтобы не мигало */
+try{var _t=localStorage.getItem("sf.theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}
+</script>
 </head>
 <body>
 <div class="app">
 
   <header class="app-head">
-    <h1>Свободный счёт</h1>
-    <p class="subtitle">Личный трекер отказа от курения. Данные хранятся только на вашем устройстве.</p>
+    <div class="head-row">
+      <div>
+        <h1>Свободный счёт</h1>
+        <p class="subtitle">Личный трекер отказа от курения. Данные хранятся только на вашем устройстве.</p>
+      </div>
+      <button id="theme-toggle" class="theme-btn" aria-label="Переключить светлую или тёмную тему" title="Тема">🌙</button>
+    </div>
   </header>
 
   <main>
@@ -604,6 +670,29 @@ var MILES = [
   {ms:1825*DAY,    t:"5 лет",    d:"риск инсульта может сравняться с уровнем некурящего"},
   {ms:7300*DAY,    t:"10 лет",   d:"риск рака лёгких примерно вдвое ниже, чем у курильщика"}
 ];
+
+/* ---------- Тема ---------- */
+function themeState(){
+  var t = null;
+  try{ t = localStorage.getItem("sf.theme"); }catch(e){}
+  if(t === "dark" || t === "light") return t;
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function applyTheme(){
+  var t = null;
+  try{ t = localStorage.getItem("sf.theme"); }catch(e){}
+  if(t === "dark" || t === "light"){ document.documentElement.setAttribute("data-theme", t); }
+  else{ document.documentElement.removeAttribute("data-theme"); }
+  updateToggleIcon();
+}
+function updateToggleIcon(){
+  var btn = document.getElementById("theme-toggle");
+  if(btn) btn.textContent = themeState() === "dark" ? "☀️" : "🌙";
+}
+document.getElementById("theme-toggle").addEventListener("click", function(){
+  try{ localStorage.setItem("sf.theme", themeState() === "dark" ? "light" : "dark"); }catch(e){}
+  applyTheme();
+});
 
 /* ---------- Навигация ---------- */
 var navBtns = document.querySelectorAll("nav.app-nav button");
@@ -858,6 +947,7 @@ function renderLog(){
 
 /* ---------- Старт ---------- */
 loadState();
+applyTheme();
 renderAll();
 setInterval(tick, 1000);
 </script>
